@@ -69,6 +69,7 @@ class EnergyMixServiceTest {
 
     @Test
     void getThreeDaysSummary_shouldGroupCorrectlyAndLimitToThreeDays() {
+        // Przygotowanie danych wejściowych i zdefiniowanie zachowania mocków
         CarbonIntensityResponse mockResponse = new CarbonIntensityResponse();
 
         DataBlock day1_block1 = createDataBlock("2026-06-09T10:00Z", "2026-06-09T10:30Z", "wind", 50.0);
@@ -83,8 +84,10 @@ class EnergyMixServiceTest {
         when(restTemplate.getForObject(anyString(), eq(CarbonIntensityResponse.class), anyString(), anyString()))
                 .thenReturn(mockResponse);
 
+        // Wywołanie testowanej metody biznesowej
         List<pl.energymix.backend.dto.DailyEnergyMixDto> result = energyMixService.getThreeDaysSummary();
 
+        // Weryfikacja asercjami czy wynik końcowy jest w 100% poprawny
         assertNotNull(result);
         assertEquals(3, result.size(), "Lista powinna zawierać dokładnie 3 dni");
 

@@ -15,8 +15,9 @@ import java.util.stream.Collectors;
 public class EnergyMixService {
 
     private final RestTemplate restTemplate;
+    // Adres URL zewnętrznego API
     private static final String API_URL = "https://api.carbonintensity.org.uk/generation/{from}/{to}";
-
+    // Definicja źródeł energii
     private static final Set<String> CLEAN_ENERGY_SOURCES = Set.of(
             "biomass", "nuclear", "hydro", "wind", "solar"
     );
@@ -24,11 +25,12 @@ public class EnergyMixService {
     public EnergyMixService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
-
+    // Bezpośrednie zapytanie HTTP GET do zewnętrznego API
     public CarbonIntensityResponse getRawEnergyMix(String from, String to) {
         return restTemplate.getForObject(API_URL, CarbonIntensityResponse.class, from, to);
     }
 
+    // Pobiera surowe dane z NGCI API, agreguje interwały półgodzinne do średnich dobowych i ogranicza wynik do 3 dni.
     public List<DailyEnergyMixDto> getThreeDaysSummary() {
         ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
         ZonedDateTime start = now.truncatedTo(ChronoUnit.DAYS);
@@ -42,12 +44,13 @@ public class EnergyMixService {
         if (response == null || response.getData() == null) {
             return Collections.emptyList();
         }
-
+        // Grupowanie interwałów półgodzinnych po dacie.
         Map<String, List<DataBlock>> groupedByDate = response.getData().stream()
                 .collect(Collectors.groupingBy(block -> block.getFrom().substring(0, 10)));
 
         List<DailyEnergyMixDto> result = new ArrayList<>();
 
+        // Przetwarzanie grup dla poszczególnych dni kalendarzowych.
         for (Map.Entry<String, List<DataBlock>> entry : groupedByDate.entrySet()) {
             String date = entry.getKey();
             List<DataBlock> blocks = entry.getValue();
@@ -55,6 +58,7 @@ public class EnergyMixService {
             Map<String, Double> fuelSum = new HashMap<>();
             int intervalsCount = blocks.size();
 
+            // Sumowanie wartości procentowej dla każdego rodzaju paliwa
             for (DataBlock block : blocks) {
                 for (GenerationMix mix : block.getGenerationmix()) {
                     fuelSum.put(mix.getFuel(), fuelSum.getOrDefault(mix.getFuel(), 0.0) + mix.getPerc());
@@ -64,6 +68,7 @@ public class EnergyMixService {
             List<GenerationMix> averageMixList = new ArrayList<>();
             double cleanEnergySum = 0.0;
 
+            // Wyliczanie średniej arytmetycznej dla każdego paliwa
             for (Map.Entry<String, Double> fuelEntry : fuelSum.entrySet()) {
                 double avgPerc = fuelEntry.getValue() / intervalsCount;
 
@@ -92,6 +97,7 @@ public class EnergyMixService {
                 .collect(Collectors.toList());
     }
 
+    // Algorytm szukający najlepszego czasu na ładowanie
     public OptimalChargingWindowDto getOptimalChargingWindow(int hours) {
         if (hours < 1 || hours > 6) {
             throw new IllegalArgumentException("Długość okna musi wynosić od 1 do 6 godzin.");
