@@ -86,8 +86,10 @@ public class EnergyMixService {
         }
 
         result.sort(Comparator.comparing(DailyEnergyMixDto::getDate));
-
-        return result;
+        // Obcięcie listy do dokładnie 3 dni (dzisiaj, jutro, pojutrze)
+        return result.stream()
+                .limit(3)
+                .collect(Collectors.toList());
     }
 
     public OptimalChargingWindowDto getOptimalChargingWindow(int hours) {

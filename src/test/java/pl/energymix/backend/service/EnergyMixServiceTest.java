@@ -66,4 +66,31 @@ class EnergyMixServiceTest {
         block.setGenerationmix(List.of(mix));
         return block;
     }
+
+    @Test
+    void getThreeDaysSummary_shouldGroupCorrectlyAndLimitToThreeDays() {
+        CarbonIntensityResponse mockResponse = new CarbonIntensityResponse();
+
+        DataBlock day1_block1 = createDataBlock("2026-06-09T10:00Z", "2026-06-09T10:30Z", "wind", 50.0);
+        DataBlock day1_block2 = createDataBlock("2026-06-09T10:30Z", "2026-06-09T11:00Z", "nuclear", 50.0);
+
+        DataBlock day2_block1 = createDataBlock("2026-06-10T10:00Z", "2026-06-10T10:30Z", "gas", 100.0);
+        DataBlock day3_block1 = createDataBlock("2026-06-11T10:00Z", "2026-06-11T10:30Z", "solar", 100.0);
+        DataBlock day4_block1 = createDataBlock("2026-06-12T10:00Z", "2026-06-12T10:30Z", "coal", 100.0);
+
+        mockResponse.setData(List.of(day1_block1, day1_block2, day2_block1, day3_block1, day4_block1));
+
+        when(restTemplate.getForObject(anyString(), eq(CarbonIntensityResponse.class), anyString(), anyString()))
+                .thenReturn(mockResponse);
+
+        List<pl.energymix.backend.dto.DailyEnergyMixDto> result = energyMixService.getThreeDaysSummary();
+
+        assertNotNull(result);
+        assertEquals(3, result.size(), "Lista powinna zawierać dokładnie 3 dni");
+
+        assertEquals("2026-06-09", result.get(0).getDate());
+        assertEquals(50.0, result.get(0).getCleanEnergyPercentage(), "Średni procent czystej energii powinien wynosić 50%");
+
+        assertFalse(result.stream().anyMatch(day -> day.getDate().equals("2026-06-12")));
+    }
 }
