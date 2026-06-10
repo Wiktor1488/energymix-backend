@@ -26,3 +26,5 @@ Nowoczesna aplikacja typu Fullstack (Spring Boot + Vue 3) służąca do monitoro
 * **Vitest** & **Vue Test Utilities**
 
 ---
+
+Live preview: https://energymix-frontend.onrender.com
